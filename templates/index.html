@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if announcement %}
+<div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-bullhorn me-3 fs-4 text-dark"></i>
+        <div>
+            <strong class="d-block text-dark">System Announcement</strong>
+            <span class="text-dark">{{ announcement.text }}</span> 
+            <small class="text-muted ms-2">({{ announcement.timestamp }})</small>
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<div class="row align-items-center mb-5">
+    <div class="col-md-7">
+        <h2 class="fw-bold mb-0">Security Command Center</h2>
+        <p class="text-muted">Global Infrastructure Health: 
+            <span class="fw-bold text-{{ 'success' if security_score > 70 else 'warning' if security_score > 40 else 'danger' }}">
+                {{ security_score }}% Secure
+            </span>
+        </p>
+    </div>
+    <div class="col-md-5 text-end">
+        <div class="d-inline-flex align-items-center bg-white p-2 px-3 rounded-pill shadow-sm border">
+            <div class="me-3 text-start">
+                <small class="text-muted fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Health Score</small>
+                <div class="progress" style="height: 6px; width: 100px;">
+                    <div class="progress-bar bg-{{ 'success' if security_score > 70 else 'warning' if security_score > 40 else 'danger' }}" 
+                         style="width: {{ security_score }}%"></div>
+                </div>
+            </div>
+            {% if current_user.is_premium %}
+                <span class="badge bg-success-soft text-success rounded-pill p-2 px-3">
+                    <i class="fas fa-crown me-1 text-warning"></i> Premium
+                </span>
+            {% else %}
+                <span class="badge bg-light text-dark rounded-pill p-2 px-3 border">
+                    <i class="fas fa-coins text-warning me-1"></i> {{ current_user.free_credits }} Credits
+                </span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+
+<div class="row g-4 mb-5">
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="icon-shape bg-primary-soft rounded-circle mb-3 mx-auto" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-globe fa-2x text-primary"></i>
+            </div>
+            <h4 class="fw-bold">Web Vulnerability Scanner</h4>
+            <p class="text-muted small px-3">Analyze web applications for SQLi, XSS, and authentication flaws.</p>
+            <form action="{{ url_for('run_scan', scan_type='web') }}" method="POST" onsubmit="showLoading('web')">
+                <input type="url" name="target" class="form-control mb-3 bg-light border-0" placeholder="https://example.com" required>
+                <button type="submit" class="btn btn-primary w-100 fw-bold py-2" id="webSubmitBtn">Launch Web Audit</button>
+            </form>
+            <div id="webLoading" class="mt-3" style="display:none;">
+                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                <small class="ms-2 text-primary fw-bold">Crawling attack surface...</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="icon-shape bg-info-soft rounded-circle mb-3 mx-auto" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-network-wired fa-2x text-info"></i>
+            </div>
+            <h4 class="fw-bold">Network Vulnerability Scanner</h4>
+            <p class="text-muted small px-3">Scan IP addresses for open ports and service vulnerabilities.</p>
+            <form action="{{ url_for('run_scan', scan_type='network') }}" method="POST" onsubmit="showLoading('network')">
+                <input type="text" name="target" class="form-control mb-3 bg-light border-0" placeholder="192.168.1.1" required>
+                <button type="submit" class="btn btn-info text-white w-100 fw-bold py-2" id="netSubmitBtn">Launch Network Audit</button>
+            </form>
+            <div id="netLoading" class="mt-3" style="display:none;">
+                <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+                <small class="ms-2 text-info fw-bold">Analyzing service banners...</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="card-title fw-bold mb-0">Audit Activity Log</h5>
+            <div class="input-group" style="max-width: 250px;">
+                <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted small"></i></span>
+                <input type="text" id="tableSearch" class="form-control form-control-sm bg-light border-0" placeholder="Filter targets...">
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Target Domain / IP</th>
+                        <th>Engine</th>
+                        <th>Risk Findings</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="activityBody">
+                    {% for scan in history %}
+                    <tr class="scan-row">
+                        <td>
+                            <strong class="searchable-url d-block">{{ scan.target_url }}</strong>
+                            <small class="text-muted">{{ scan.timestamp.strftime('%d %b, %H:%M') }}</small>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill bg-{{ 'primary' if scan.scan_type == 'web' else 'info' }}-soft text-{{ 'primary' if scan.scan_type == 'web' else 'info' }} small">
+                                {{ scan.scan_type | upper }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-danger">{{ scan.critical_count }} Crit</span>
+                            <span class="badge bg-warning text-dark">{{ scan.high_count }} High</span>
+                            <span class="badge bg-info text-dark">{{ scan.medium_count }} Med</span>
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group">
+                                <a href="{{ url_for('view_report', scan_id=scan.id) }}" class="btn btn-sm btn-outline-dark">Report</a>
+                                <a href="{{ url_for('delete_scan', scan_id=scan.id) }}" 
+                                   class="btn btn-sm btn-outline-danger" 
+                                   onclick="return confirm('Delete this scan record?')">
+                                    <i class="fas fa-trash-alt"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    
+                    {% if not history %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="fas fa-fingerprint d-block fs-1 mb-3 opacity-25"></i>
+                            No audits performed yet.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showLoading(type) {
+        if(type === 'web') {
+            document.getElementById('webSubmitBtn').disabled = true;
+            document.getElementById('webLoading').style.display = 'block';
+        } else {
+            document.getElementById('netSubmitBtn').disabled = true;
+            document.getElementById('netLoading').style.display = 'block';
+        }
+    }
+
+    document.getElementById('tableSearch').addEventListener('keyup', function() {
+        const term = this.value.toLowerCase();
+        const rows = document.querySelectorAll('.scan-row');
+        rows.forEach(row => {
+            const url = row.querySelector('.searchable-url').textContent.toLowerCase();
+            row.style.display = url.includes(term) ? "" : "none";
+        });
+    });
+</script>
+
+<style>
+    .bg-primary-soft { background-color: rgba(59, 130, 246, 0.1); }
+    .bg-info-soft { background-color: rgba(6, 182, 212, 0.1); }
+    .bg-success-soft { background-color: rgba(34, 197, 94, 0.1); }
+</style>
+
+{% endblock %}

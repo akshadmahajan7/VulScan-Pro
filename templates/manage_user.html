@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-5">
+    <div>
+        <h2 class="fw-bold"><i class="fas fa-users-cog me-2 text-primary"></i> User Management</h2>
+        <p class="text-muted">Monitor activity, manage access, and audit user credits.</p>
+    </div>
+    <div class="btn-group shadow-sm">
+        <a href="{{ url_for('export_users') }}" class="btn btn-dark fw-bold px-4">
+            <i class="fas fa-file-csv me-2"></i> Export User Directory
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Identity Registry</h5>
+        <div class="input-group" style="max-width: 300px;">
+            <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
+            <input type="text" id="userSearch" class="form-control bg-light border-0" placeholder="Filter by name or @username...">
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Identity</th>
+                    <th>Contact Info</th>
+                    <th>Account Tier</th>
+                    <th>Last Active</th>
+                    <th>Credits</th>
+                    <th class="text-end">Account Control</th>
+                </tr>
+            </thead>
+            <tbody id="userTableBody">
+                {% for user in users %}
+                <tr class="user-row {% if user.is_blocked %}table-light opacity-75{% endif %}">
+                    <td>
+                        <strong class="searchable-name">{{ user.full_name }}</strong><br>
+                        <small class="text-muted searchable-username">@{{ user.username }}</small>
+                        {% if user.is_blocked %}
+                            <span class="badge bg-danger ms-1">SUSPENDED</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <small><i class="fas fa-phone small me-1"></i> {{ user.mobile_number }}</small><br>
+                        <small class="text-muted">{{ user.city }}, {{ user.state }}</small>
+                    </td>
+                    <td>
+                        {% if user.is_premium %}
+                            <span class="badge bg-success-soft text-success"><i class="fas fa-crown me-1"></i> PREMIUM</span>
+                        {% else %}
+                            <span class="badge bg-secondary-soft text-secondary">BASIC TIER</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <small class="text-muted">
+                            <i class="far fa-clock me-1"></i>
+                            {{ user.last_login.strftime('%d %b, %H:%M') if user.last_login else 'No activity' }}
+                        </small>
+                    </td>
+                    <td><span class="badge rounded-pill bg-light text-dark border">{{ user.free_credits }}</span></td>
+                    <td class="text-end">
+                        {% if user.username != 'admin_levii' %}
+                        <div class="btn-group shadow-sm">
+                            <a href="{{ url_for('toggle_block', user_id=user.id) }}" 
+                               class="btn btn-sm btn-outline-warning" 
+                               title="{{ 'Restore' if user.is_blocked else 'Suspend' }} User">
+                                <i class="fas fa-{{ 'user-check' if user.is_blocked else 'user-slash' }}"></i>
+                            </a>
+                            <a href="{{ url_for('reset_credits', user_id=user.id) }}" 
+                               class="btn btn-sm btn-outline-primary" 
+                               title="Refill 5 Scan Credits">
+                                <i class="fas fa-sync-alt"></i>
+                            </a>
+                            <a href="{{ url_for('delete_user', user_id=user.id) }}" 
+                               class="btn btn-sm btn-outline-danger" 
+                               onclick="return confirm('WARNING: This will permanently erase user data and scan history. Proceed?')" 
+                               title="Delete Account">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                        {% else %}
+                        <span class="badge bg-dark"><i class="fas fa-user-shield me-1"></i> ROOT ADMIN</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.getElementById('userSearch').addEventListener('keyup', function() {
+        let term = this.value.toLowerCase();
+        document.querySelectorAll('.user-row').forEach(row => {
+            const rowText = row.innerText.toLowerCase();
+            row.style.display = rowText.includes(term) ? "" : "none";
+        });
+    });
+</script>
+
+{% endblock %}

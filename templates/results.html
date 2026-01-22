@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    #pdfHeader { display: none; }
+    .remediation-box { 
+        border-left: 4px solid #0d6efd; 
+        padding: 15px; 
+        margin-top: 15px; 
+        background: #f0f7ff; 
+        border-radius: 0 8px 8px 0; 
+    }
+
+    @media print {
+        #pdfHeader { 
+            display: flex !important; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 2px solid #333; 
+            padding-bottom: 20px; 
+            margin-bottom: 30px; 
+        }
+        .sidebar, .btn-dark, .navbar, .no-print { display: none !important; }
+        .main-content { margin-left: 0 !important; padding: 10px !important; width: 100% !important; }
+        /* Force details to expand in the PDF even if collapsed on screen */
+        .accordion-collapse { display: block !important; height: auto !important; }
+        .accordion-item { page-break-inside: avoid; border: 1px solid #ddd !important; margin-bottom: 20px !important; }
+        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11pt; }
+    }
+    
+    .pdf-footer { display: none; }
+    @media print {
+        .pdf-footer { 
+            display: block !important; 
+            position: fixed; 
+            bottom: 0; 
+            width: 100%; 
+            text-align: center; 
+            font-size: 9pt; 
+            color: #777; 
+            border-top: 1px solid #eee; 
+            padding-top: 10px;
+        }
+    }
+</style>
+
+<div id="pdfHeader">
+    <div>
+        <h1 style="color: #0d6efd; margin: 0; font-weight: bold;">VulnScanPro</h1>
+        <p style="margin: 0; color: #666;">Official Vulnerability Assessment Report</p>
+    </div>
+    <div style="text-align: right;">
+        <p style="margin: 0;"><strong>Auditor:</strong> {{ current_user.full_name }}</p>
+        <p style="margin: 0;"><strong>Date:</strong> {{ scan.timestamp.strftime('%B %d, %Y') }}</p>
+    </div>
+</div>
+
+<div class="mb-4 d-flex justify-content-between align-items-center no-print">
+    <h2 class="fw-bold">Scan Analysis: {{ target }}</h2>
+    <button class="btn btn-dark fw-bold" onclick="smartExport()">
+        <i class="fas fa-file-pdf me-2"></i>Export Results
+    </button>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card p-4 text-center h-100 border-0 shadow-sm severity-card">
+            <h6 class="fw-bold text-uppercase text-muted small mb-4">Risk Distribution</h6>
+            <div style="max-width: 200px; margin: auto;">
+                <canvas id="riskChart"></canvas>
+            </div>
+            <div class="mt-4">
+                <h2 class="fw-bold mb-0 text-primary">{{ total_count }}</h2>
+                <small class="text-muted fw-bold">Total Issues Found</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card h-100 p-4 border-0 shadow-sm">
+            <h5 class="fw-bold mb-4">Findings Assessment</h5>
+            {% if not results %}
+                <div class="alert alert-success">No vulnerabilities detected.</div>
+            {% else %}
+                <div class="accordion" id="vulnAccordion">
+                    {% for vuln in results %}
+                    <div class="accordion-item shadow-sm border-0 mb-2">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed rounded fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ loop.index }}">
+                                <span class="badge bg-{{ 'danger' if vuln.severity == 'Critical' else 'warning' if vuln.severity == 'High' else 'info' }} me-3">
+                                    {{ vuln.severity }}
+                                </span>
+                                {{ vuln.type }}
+                            </button>
+                        </h2>
+                        
+                        <div id="collapse{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#vulnAccordion">
+                            <div class="accordion-body bg-light rounded-bottom">
+                                <div class="mb-3">
+                                    <h6 class="fw-bold small text-primary text-uppercase">Endpoint:</h6>
+                                    <code class="text-break">{{ vuln.url }}</code>
+                                </div>
+                                <div class="mb-3">
+                                    <h6 class="fw-bold small text-primary text-uppercase">Evidence:</h6>
+                                    <p class="mb-0" style="white-space: pre-wrap;">{{ vuln.evidence }}</p>
+                                </div>
+
+                                <div class="remediation-box">
+                                    <h6 class="fw-bold small text-uppercase">Remediation Steps:</h6>
+                                    <p class="small mb-0">
+                                        {% if 'XSS' in vuln.type %}
+                                            Implement context-aware output encoding and sanitize user inputs.
+                                        {% elif 'SQL' in vuln.type %}
+                                            Use parameterized queries and avoid dynamic SQL generation.
+                                        {% elif 'Header' in vuln.type %}
+                                            Enable missing security headers in your server configuration.
+                                        {% else %}
+                                            Review endpoint security and apply necessary patches.
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="pdf-footer">
+    This report is for authorized use only. Generated by VulnScanPro Security Suite.
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // 1. Automatic Filename Logic
+    function smartExport() {
+        // Construct filename: Security_Report_domain_date
+        const url = "{{ target }}".replace(/(^\w+:|^)\/\//, '').replace(/\//g, '_');
+        const date = new Date().toISOString().split('T')[0];
+        const originalTitle = document.title;
+
+        document.title = `Security_Report_${url}_${date}`;
+        window.print();
+        
+        // Restore original title after print dialog closes
+        setTimeout(() => { document.title = originalTitle; }, 100);
+    }
+
+    // 2. Chart Logic
+    const ctx = document.getElementById('riskChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Critical', 'High', 'Medium', 'Low'],
+            datasets: [{
+                data: [{{ critical_count }}, {{ high_count }}, {{ medium_count }}, {{ low_count }}],
+                backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#94a3b8']
+            }]
+        },
+        options: { cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">Professional Security Plans</h2>
+        <p class="text-muted">You have <strong>{{ current_user.free_credits }}</strong> free scans remaining.</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card p-4 shadow-lg border-0 bg-white">
+                <div class="text-center mb-4">
+                    <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-3">BEST VALUE</span>
+                    <h3 class="fw-bold">Unlimited Pro</h3>
+                    <div class="mt-3">
+                        <span class="text-muted text-decoration-line-through fs-5">₹399</span>
+                        <h1 class="display-4 fw-bold text-primary">₹<span id="displayPrice">99</span></h1>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase">Discount Coupon</label>
+                    <div class="input-group">
+                        <input type="text" id="couponCode" class="form-control" placeholder="Enter Code">
+                        <button id="applyBtn" class="btn btn-dark fw-bold" onclick="applyCoupon()">Apply</button>
+                        <button id="removeBtn" class="btn btn-outline-danger fw-bold" onclick="removeCoupon()" style="display:none;">Remove</button>
+                    </div>
+                    <div id="couponMsg" class="mt-2 small"></div>
+                </div>
+
+                <div id="paymentArea" style="display:none;" class="text-center border-top pt-4">
+                    <h6 class="fw-bold mb-3">Scan with any UPI App (GPay, PhonePe, Paytm)</h6>
+                    <img src="{{ url_for('static', filename='images/QR_Code.jpeg') }}" class="img-fluid rounded border mb-4 shadow-sm" style="max-height: 280px;">
+                    
+                    <form action="/submit-payment" method="POST" class="text-start">
+                        <input type="hidden" name="applied_coupon" id="finalCoupon">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">12-Digit UTR / Transaction ID</label>
+                            <input type="text" name="utr_number" class="form-control form-control-lg" placeholder="1234XXXXXXXX" required pattern="\d{12}">
+                            <small class="text-muted">Found in your payment history after scanning.</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold">Submit for Approval</button>
+                    </form>
+                </div>
+
+                <button id="showPayBtn" class="btn btn-primary btn-lg w-100 fw-bold py-3" onclick="showPayment()">Unlock Pro Now</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ORIGINAL_PRICE = 99; // Set the original price here
+    const coupons = {"SAVE15": 0.85, "CYBER30": 0.70, "LEVI45": 0.55};
+
+    function applyCoupon() {
+        const input = document.getElementById('couponCode');
+        const code = input.value.toUpperCase();
+        const priceDisplay = document.getElementById('displayPrice');
+        const msg = document.getElementById('couponMsg');
+        const applyBtn = document.getElementById('applyBtn');
+        const removeBtn = document.getElementById('removeBtn');
+
+        if(coupons[code]) {
+            // Calculate discount based on the original 99 price
+            priceDisplay.innerText = Math.round(ORIGINAL_PRICE * coupons[code]);
+            msg.className = "mt-2 small text-success fw-bold";
+            msg.innerText = "Coupon applied successfully!";
+            document.getElementById('finalCoupon').value = code;
+            
+            // Toggle buttons and disable input
+            applyBtn.style.display = 'none';
+            removeBtn.style.display = 'block';
+            input.readOnly = true;
+        } else {
+            msg.className = "mt-2 small text-danger";
+            msg.innerText = "Invalid coupon code.";
+        }
+    }
+
+    function removeCoupon() {
+        const input = document.getElementById('couponCode');
+        const priceDisplay = document.getElementById('displayPrice');
+        const msg = document.getElementById('couponMsg');
+        const applyBtn = document.getElementById('applyBtn');
+        const removeBtn = document.getElementById('removeBtn');
+
+        // Reset to original values
+        input.value = "";
+        input.readOnly = false;
+        priceDisplay.innerText = ORIGINAL_PRICE;
+        msg.innerText = "";
+        document.getElementById('finalCoupon').value = "";
+
+        // Toggle buttons back
+        applyBtn.style.display = 'block';
+        removeBtn.style.display = 'none';
+    }
+
+    function showPayment() {
+        document.getElementById('paymentArea').style.display = 'block';
+        document.getElementById('showPayBtn').style.display = 'none';
+    }
+</script>
+{% endblock %}

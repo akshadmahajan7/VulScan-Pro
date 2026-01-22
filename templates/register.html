@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+    <div class="card shadow-lg mx-auto border-0" style="max-width: 650px; padding: 40px; border-radius: 20px;">
+        <h3 class="text-center mb-2 fw-bold">Join VulnScanPro</h3>
+        <p class="text-center text-muted mb-4">Complete your profile to get 5 free security scans.</p>
+        
+        <form method="POST">
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <label class="form-label fw-bold">Full Name</label>
+                    <input type="text" name="full_name" class="form-control" value="{{ form_data.get('full_name', '') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Mobile Number</label>
+                    <input type="text" name="mobile_number" class="form-control" value="{{ form_data.get('mobile_number', '') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">City</label>
+                    <input type="text" name="city" class="form-control" value="{{ form_data.get('city', '') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">State</label>
+                    <input type="text" name="state" class="form-control" value="{{ form_data.get('state', '') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">PIN / Postal Code</label>
+                    <input type="text" name="pin_code" class="form-control" value="{{ form_data.get('pin_code', '') }}" required>
+                </div>
+                
+                <div class="col-12"><hr></div>
+                
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Username</label>
+                    <input type="text" name="username" id="uInp" class="form-control" value="{{ form_data.get('username', '') }}" required>
+                    <div class="mt-2 small text-muted" id="uCrit">
+                        <i class="fas fa-circle me-1"></i> Contains Underscore (_)
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Password</label>
+                    <input type="password" name="password" id="pInp" class="form-control" required>
+                    <div class="row mt-2 g-1 small text-muted">
+                        <div class="col-6" id="pLen"><i class="fas fa-circle me-1"></i> 8+ Chars</div>
+                        <div class="col-6" id="pUp"><i class="fas fa-circle me-1"></i> Uppercase</div>
+                        <div class="col-6" id="pNum"><i class="fas fa-circle me-1"></i> Number</div>
+                        <div class="col-6" id="pSpec"><i class="fas fa-circle me-1"></i> Special (@#$&)</div>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-5 py-3 fw-bold">Create Your Account</button>
+        </form>
+    </div>
+</div>
+
+<style>
+    /* Default Grey, Green when Valid */
+    .text-success-bold { color: #22c55e !important; font-weight: bold; transition: 0.3s; }
+    .text-success-bold i { color: #22c55e !important; }
+</style>
+
+<script>
+    const uInput = document.getElementById('uInp');
+    const pInput = document.getElementById('pInp');
+
+    function liveValidate() {
+        const u = uInput.value;
+        const p = pInput.value;
+
+        // Username Logic
+        document.getElementById('uCrit').classList.toggle('text-success-bold', u.includes('_'));
+
+        // Password Logic
+        document.getElementById('pLen').classList.toggle('text-success-bold', p.length >= 8);
+        document.getElementById('pUp').classList.toggle('text-success-bold', /[A-Z]/.test(p));
+        document.getElementById('pNum').classList.toggle('text-success-bold', /[0-9]/.test(p));
+        document.getElementById('pSpec').classList.toggle('text-success-bold', /[@#$&]/.test(p));
+    }
+
+    uInput.addEventListener('input', liveValidate);
+    pInput.addEventListener('input', liveValidate);
+    window.onload = liveValidate; // Colors fields immediately if data was preserved
+</script>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-5">
+    <div>
+        <h2 class="fw-bold"><i class="fas fa-user-shield me-2 text-danger"></i> Admin Control Panel</h2>
+        <div class="text-muted">Welcome back, Levi Ackhermen</div>
+    </div>
+    <div class="btn-group shadow-sm">
+        <a href="{{ url_for('manage_users_page') }}" class="btn btn-white fw-bold border">
+            <i class="fas fa-users-cog me-2 text-primary"></i> Manage Users
+        </a>
+        <a href="#historySection" class="btn btn-white fw-bold border">
+            <i class="fas fa-history me-2 text-info"></i> View History
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card p-4 border-0 shadow-sm bg-primary text-white">
+            <h6 class="fw-bold text-uppercase small opacity-75">Community Size</h6>
+            <h2 class="fw-bold mb-0">{{ users|length }} Total Users</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 border-0 shadow-sm bg-warning text-dark">
+            <h6 class="fw-bold text-uppercase small opacity-75">Awaiting Action</h6>
+            <h2 class="fw-bold mb-0">{{ pending|length }} Pending UTRs</h2>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-5 bg-dark text-white">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-bullhorn me-2 text-warning"></i> Broadcast System Message</h5>
+        <form action="{{ url_for('broadcast') }}" method="POST">
+            <div class="input-group">
+                <input type="text" name="announcement" class="form-control border-0" placeholder="Type a message for all users..." required>
+                <button class="btn btn-warning fw-bold" type="submit">Send to All</button>
+                {% if announcement %}
+                <a href="{{ url_for('clear_broadcast') }}" class="btn btn-outline-light ms-2">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+        {% if announcement %}
+        <div class="mt-2 small text-warning">
+            <strong>Active:</strong> "{{ announcement.text }}" <small class="text-white-50">({{ announcement.timestamp }})</small>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-5">
+    <div class="card-header bg-white py-3 border-0">
+        <h5 class="fw-bold mb-0"><i class="fas fa-wallet me-2 text-warning"></i> Incoming UTR Verifications</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>User</th>
+                    <th>UTR Number</th>
+                    <th>Date Submitted</th>
+                    <th class="text-end">Verification Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pay in pending %}
+                <tr>
+                    <td><strong>{{ pay.owner.username }}</strong></td>
+                    <td><code class="fs-6">{{ pay.utr_number }}</code></td>
+                    <td>{{ pay.timestamp.strftime('%d %b, %H:%M') }}</td>
+                    <td class="text-end">
+                        <div class="btn-group">
+                            <a href="{{ url_for('approve', pay_id=pay.id) }}" class="btn btn-sm btn-success px-3 fw-bold">Approve</a>
+                            <a href="{{ url_for('reject', pay_id=pay.id) }}" class="btn btn-sm btn-outline-danger px-3">Reject</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not pending %}
+                <tr><td colspan="4" class="text-center py-5 text-muted">All clear! No pending payments.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="historySection" class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-0">
+        <h5 class="fw-bold mb-0"><i class="fas fa-history me-2 text-info"></i> Recent Transaction History</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>User</th>
+                    <th>UTR Number</th>
+                    <th>Processed Date</th>
+                    <th>Outcome</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in history %}
+                <tr>
+                    <td><strong>{{ item.owner.username }}</strong></td>
+                    <td><code>{{ item.utr_number }}</code></td>
+                    <td>{{ item.timestamp.strftime('%d %b %Y') }}</td>
+                    <td>
+                        {% if item.status == 'Approved' %}
+                            <span class="badge bg-success">APPROVED</span>
+                        {% else %}
+                            <span class="badge bg-danger">REJECTED</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not history %}
+                <tr><td colspan="4" class="text-center py-4 text-muted">No processed transactions found.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
